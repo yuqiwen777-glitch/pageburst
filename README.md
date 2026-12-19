@@ -1,24 +1,31 @@
-# PageBurst
+# PageBurst · Queue replay lab
 
-Discrete-event simulator for AI storybook queues · FIFO vs round-robin, retries and p95 latency
+[Run an experiment](https://yuqiwen777-glitch.github.io/pageburst/) · [Scheduler](core.js) · [Reproduction script](benchmark.js)
 
-**[Try the live demo](https://yuqiwen777-glitch.github.io/pageburst/)** · 50 本绘本同时排队，谁先看到第一页？
+How long does a family wait for a first preview when many illustrated books are submitted together? Replay the same service times under three non-preemptive schedulers. Import anonymized measurements or use seeded synthetic jobs.
 
-调整并发与失败率，比较两种排队策略。所有绘本在第 0 秒提交。 P95 表示至少 95% 的绘本在此时达到目标。单页耗时模拟为 2–8 秒，失败占用槽位等待 2 秒后重试一次并成功。
+## Reproduce the default experiment
 
-**Question** — Can families see page one sooner without delaying the last book?
+Node 20+ · node --test test.js · node benchmark.js
 
-Each book fans out into independent page jobs. Compare book-major FIFO with page-major round-robin on identical synthetic workloads. A seeded LCG supplies 2–8 second service times and first-attempt failures per page. A failed job holds its worker through a two-second delay and one guaranteed successful retry. Workers always take the next job at the earliest available time. P95 uses nearest rank. Export JSON to inspect every worker interval.
+50 books × 8 pages, arrival 0, seed 42, six workers, 10% first-failure probability, two-second retry delay. The generator draws 2–8 second durations. This seed produces 26 retries.
 
-Scheduling takes O(jobs × slots) time, plus O(books log books) for quantiles. This assumes simultaneous arrivals and independent pages. No live inference, provider quotas or production measurements. Try one page per book as a control, then increase to eight and compare both latency metrics.
+| Policy | First page P95 | Book P50 | Book P95 | Makespan |
+| --- | ---: | ---: | ---: | ---: |
+| FIFO | 352 s | 301 s | 357 s | 360 s |
+| Preview first | 48 s | 336 s | 356 s | 364 s |
+| Short books first | 352 s | 301 s | 357 s | 360 s |
 
-## Run locally
+Preview priority saves 304 seconds at the first-page P95 while delaying the median complete book by 35 seconds. Short-book priority ties FIFO because all books have equal page counts. A scan of 1–12 slots first meets a 60-second preview P95 with five preview-priority slots. These are simulation results, not provider benchmarks.
 
-Open index.html in a browser. No build, network requests or API keys required. Run `node test.js` with Node 20+ to execute the regression checks.
+## Bring a workload
 
-- [Core logic](core.js)
-- [Browser UI](app.js)
-- [Tests](test.js)
+```json
+[{"id":"B1","arrival":0,"pages":[4,[3,5]]},{"id":"B2","arrival":2,"pages":[1]}]
+```
 
-Built with AI coding assistance. All examples are synthetic.
+Each page contains service seconds, excluding queueing. Arrays mean failed attempts followed by one success. Backoff frees the worker. arrival is seconds relative to a common origin. Use anonymous IDs. The download includes normalized work, slot assignments, attempts, SLO and any completed scan. Reimporting the export reads its work field. Set slots, backoff, scan limit and SLO in the form.
 
+Two min-heaps separate future releases from ready attempts. Dispatch at the earliest free worker. FIFO uses release time, preview priority uses page index, short priority uses initial book size. Break ties by release time, input order and page. With A attempts and K workers, time is O(A(log A + K)), memory O(A). Scanning enumerates each value instead of assuming monotonicity.
+
+Latencies start at each book’s arrival and end at successful completion. Nearest-rank percentiles. Utilization divides active service by workers × makespan. No page dependencies, quotas, persistent failures or load-dependent slowdowns. Validate with representative traces before changing production settings.

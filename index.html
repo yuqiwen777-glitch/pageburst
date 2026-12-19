@@ -1,22 +1,54 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PageBurst · 50 本绘本同时排队，谁先看到第一页？</title>
-<style>
-*{box-sizing:border-box}body{--accent:#006d62;margin:4vh auto;padding:0 5%;max-width:980px;background:#f6f6f1;color:#202734;font:17px/1.65 system-ui,sans-serif}
-header{display:flex;justify-content:space-between;border-bottom:1px solid #ccd0ce;padding-bottom:14px;color:var(--accent);font-weight:750}
-a,b{color:var(--accent)}h1{font-size:clamp(28px,4vw,44px);line-height:1.25;margin:42px 0 12px}h2{font-size:22px;margin:0}
-.row,#out{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
-#out{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
-label,small{display:block;font-size:15px;color:#495263;margin:15px 0}
-input,textarea,section,button{font:inherit;border-radius:12px;padding:14px;border:1px solid #d9dedc;background:white;width:100%;overflow-wrap:anywhere}
-textarea{min-height:95px}input,textarea{display:block;margin-top:6px}
-button{background:var(--accent);color:white;width:auto;text-align:left;padding:11px 20px;cursor:pointer;margin:5px 0}button:hover{filter:brightness(1.2)}
-#export{color:var(--accent);background:transparent;margin:20px 0}
-.bar{background:#ecefea;border-radius:6px;overflow:hidden}i{height:10px;display:block;background:var(--accent)}b{float:right}#note{font-weight:700}
-</style>
-<header>PageBurst<a href="https://github.com/yuqiwen777-glitch/pageburst">GitHub ↗</a></header>
-<main><h1>50 本绘本同时排队，谁先看到第一页？</h1><p>调整并发与失败率，比较两种排队策略。所有绘本在第 0 秒提交。</p>
-<div class="row"><label>绘本数<input type=number id=books value=50 min=1 max=200></label><label>每本页数<input type=number id=pages value=8 min=1 max=32></label><label>并发槽位<input type=number id=slots value=6 min=1 max=64></label><label>首次失败率 %<input type=number id=rate value=10 min=0 max=100></label></div><button>重新模拟</button>
-<p id="note" aria-live="polite"></p><div id="out"></div>
-<button id="export">导出 JSON ↓</button><small>P95 表示至少 95% 的绘本在此时达到目标。单页耗时模拟为 2–8 秒，失败占用槽位等待 2 秒后重试一次并成功。</small></main>
-<script src="core.js"></script><script src="app.js"></script></html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>PageBurst · 并发容量实验室</title
+  ><link rel="stylesheet" href="style.css" />
+  <header>
+    <nav>
+      <strong>PageBurst　/　队列实验室</strong
+      ><a href="https://github.com/yuqiwen777-glitch/pageburst">GitHub ↗</a>
+    </nav>
+  </header>
+  <main>
+    <h1>第一张预览，要让用户等多久？</h1>
+    <p>
+      在同一批页面任务上，比较首屏等待、整本交付和资源利用率。所有耗时以秒为单位。
+    </p>
+    <section class="controls">
+      <form id="form">
+        <div class="row">
+          <h2 id="title">合成负载</h2>
+          <div class="actions">
+            <button type="button" id="reset">使用模拟数据</button
+            ><button type="button" id="sample">下载样例</button>
+          </div>
+        </div>
+        <div class="fields" id="gen"></div>
+        <div id="opts" class="fields"></div>
+        <div class="row">
+          <label
+            >导入 JSON 负载
+            <input type="file" id="upload" accept=".json" /></label
+          ><button class="primary">运行对照实验 →</button>
+        </div>
+      </form>
+      <details>
+        <summary>如何回放我的任务？</summary>
+        每本包含 id、arrival（相对到达秒数）、pages（各页服务时间）。例如
+        [{"id":"B1","arrival":0,"pages":[4,[3,5]]}] 表示第一页耗时 4
+        秒，第二页首次失败用 3 秒，退避后重试用 5
+        秒。请移除用户身份，不含排队等待时间。
+      </details>
+    </section>
+    <p class="warn" role="status" id="msg"></p>
+    <div id="results"></div>
+    <footer>
+      模拟器假设各页独立，槽位同速，退避时释放槽位，最后一次尝试成功。P95
+      采用最近秩。容量结论仅针对当前输入，未模拟共享限流和服务时间随负载变化的影响。
+    </footer>
+  </main>
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</html>
