@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PageBurst · 50 本绘本同时排队，谁先看到第一页？</title>
+<style>
+*{box-sizing:border-box}body{--accent:#006d62;margin:4vh auto;padding:0 5%;max-width:980px;background:#f6f6f1;color:#202734;font:17px/1.65 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;border-bottom:1px solid #ccd0ce;padding-bottom:14px;color:var(--accent);font-weight:750}
+a,b{color:var(--accent)}h1{font-size:clamp(28px,4vw,44px);line-height:1.25;margin:42px 0 12px}h2{font-size:22px;margin:0}
+.row,#out{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+#out{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+label,small{display:block;font-size:15px;color:#495263;margin:15px 0}
+input,textarea,section,button{font:inherit;border-radius:12px;padding:14px;border:1px solid #d9dedc;background:white;width:100%;overflow-wrap:anywhere}
+textarea{min-height:95px}input,textarea{display:block;margin-top:6px}
+button{background:var(--accent);color:white;width:auto;text-align:left;padding:11px 20px;cursor:pointer;margin:5px 0}button:hover{filter:brightness(1.2)}
+#export{color:var(--accent);background:transparent;margin:20px 0}
+.bar{background:#ecefea;border-radius:6px;overflow:hidden}i{height:10px;display:block;background:var(--accent)}b{float:right}#note{font-weight:700}
+</style>
+<header>PageBurst<a href="https://github.com/yuqiwen777-glitch/pageburst">GitHub ↗</a></header>
+<main><h1>50 本绘本同时排队，谁先看到第一页？</h1><p>调整并发与失败率，比较两种排队策略。所有绘本在第 0 秒提交。</p>
+<div class="row"><label>绘本数<input type=number id=books value=50 min=1 max=200></label><label>每本页数<input type=number id=pages value=8 min=1 max=32></label><label>并发槽位<input type=number id=slots value=6 min=1 max=64></label><label>首次失败率 %<input type=number id=rate value=10 min=0 max=100></label></div><button>重新模拟</button>
+<p id="note" aria-live="polite"></p><div id="out"></div>
+<button id="export">导出 JSON ↓</button><small>P95 表示至少 95% 的绘本在此时达到目标。单页耗时模拟为 2–8 秒，失败占用槽位等待 2 秒后重试一次并成功。</small></main>
+<script src="core.js"></script><script src="app.js"></script></html>
